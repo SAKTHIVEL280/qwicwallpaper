@@ -1,0 +1,9 @@
+*.exe
+*.dll
+*.pdb
+.vs/
+bin/
+obj/
+*.user
+*.suo
+QwicSettings.txt
