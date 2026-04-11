@@ -17,12 +17,32 @@ namespace Qwic
 
         private List<string> _images = new List<string>();
         private int _currentIndex = -1;
+        private readonly object _syncRoot = new object();
 
         public event Action<int, int> IndexChanged;
         public event Action<List<string>> ImagesLoaded;
 
-        public List<string> Images { get { return _images; } }
-        public int CurrentIndex { get { return _currentIndex; } }
+        public List<string> Images
+        {
+            get
+            {
+                lock (_syncRoot)
+                {
+                    return new List<string>(_images);
+                }
+            }
+        }
+
+        public int CurrentIndex
+        {
+            get
+            {
+                lock (_syncRoot)
+                {
+                    return _currentIndex;
+                }
+            }
+        }
 
         public WallpaperManager()
         {
@@ -32,47 +52,98 @@ namespace Qwic
 
         public void ReloadImages(string folderPath)
         {
-            _images.Clear();
+            List<string> files = new List<string>();
             if (Directory.Exists(folderPath))
             {
-                var files = Directory.GetFiles(folderPath, "*.*")
+                files = Directory.GetFiles(folderPath, "*.*")
                     .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || 
                                 f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) || 
                                 f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
                                 f.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
-                    .OrderBy(f => f)
+                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                     .ToList();
-                _images.AddRange(files);
             }
-            _currentIndex = -1;
 
-            if (ImagesLoaded != null) ImagesLoaded(_images);
+            List<string> snapshot;
+            lock (_syncRoot)
+            {
+                _images.Clear();
+                _images.AddRange(files);
+                _currentIndex = -1;
+                snapshot = new List<string>(_images);
+            }
+
+            if (ImagesLoaded != null) ImagesLoaded(snapshot);
         }
 
         public void SetImageAbsolute(int index) {
-            if (index >= 0 && index < _images.Count) {
+            string imagePath;
+            int currentIndex;
+            int total;
+
+            lock (_syncRoot)
+            {
+                if (index < 0 || index >= _images.Count)
+                {
+                    return;
+                }
+
                 _currentIndex = index;
-                System.Threading.Tasks.Task.Run(() => SetWallpaper(_images[_currentIndex]));
-                if (IndexChanged != null) IndexChanged(_currentIndex, _images.Count);
+                currentIndex = _currentIndex;
+                total = _images.Count;
+                imagePath = _images[_currentIndex];
             }
+
+            System.Threading.Tasks.Task.Run(() => SetWallpaper(imagePath));
+            if (IndexChanged != null) IndexChanged(currentIndex, total);
         }
 
         public void NextImage()
         {
-            if (_images.Count == 0) return;
-            _currentIndex++;
-            if (_currentIndex >= _images.Count) _currentIndex = 0;
-            SetWallpaper(_images[_currentIndex]);
-            if (IndexChanged != null) IndexChanged(_currentIndex, _images.Count);
+            string imagePath;
+            int currentIndex;
+            int total;
+
+            lock (_syncRoot)
+            {
+                if (_images.Count == 0)
+                {
+                    return;
+                }
+
+                _currentIndex++;
+                if (_currentIndex >= _images.Count) _currentIndex = 0;
+                currentIndex = _currentIndex;
+                total = _images.Count;
+                imagePath = _images[_currentIndex];
+            }
+
+            SetWallpaper(imagePath);
+            if (IndexChanged != null) IndexChanged(currentIndex, total);
         }
 
         public void PreviousImage()
         {
-            if (_images.Count == 0) return;
-            _currentIndex--;
-            if (_currentIndex < 0) _currentIndex = _images.Count - 1;
-            SetWallpaper(_images[_currentIndex]);
-            if (IndexChanged != null) IndexChanged(_currentIndex, _images.Count);
+            string imagePath;
+            int currentIndex;
+            int total;
+
+            lock (_syncRoot)
+            {
+                if (_images.Count == 0)
+                {
+                    return;
+                }
+
+                _currentIndex--;
+                if (_currentIndex < 0) _currentIndex = _images.Count - 1;
+                currentIndex = _currentIndex;
+                total = _images.Count;
+                imagePath = _images[_currentIndex];
+            }
+
+            SetWallpaper(imagePath);
+            if (IndexChanged != null) IndexChanged(currentIndex, total);
         }
 
         private void SetWallpaper(string imagePath)
@@ -91,6 +162,7 @@ namespace Qwic
         {
             try
             {
+                string escapedImagePath = imagePath.Replace("'", "''");
                 string psCode = string.Format(@"
 Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null
 $StorageFile = [Type]::GetType('Windows.Storage.StorageFile, Windows, ContentType=WindowsRuntime')
@@ -114,7 +186,7 @@ $setTask = $currentSettings.TrySetLockScreenImageAsync($file)
 $genericAsTask2 = $asTaskMethod.MakeGenericMethod([bool])
 $task2 = $genericAsTask2.Invoke(`$null, @($setTask))
 $task2.Wait()
-", imagePath);
+", escapedImagePath);
                 var psCodeBytes = System.Text.Encoding.Unicode.GetBytes(psCode);
                 var psCodeBase64 = Convert.ToBase64String(psCodeBytes);
 
@@ -125,7 +197,10 @@ $task2.Wait()
                 proc.StartInfo.CreateNoWindow = true; 
                 proc.Start();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Program.LogError("SetLockScreenPowerShell", ex);
+            }
         }
     }
 }

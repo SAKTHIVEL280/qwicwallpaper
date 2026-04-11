@@ -7,3 +7,8 @@ obj/
 *.user
 *.suo
 QwicSettings.txt
+dist/
+release/
+*.zip
+*.sha256
+*.log

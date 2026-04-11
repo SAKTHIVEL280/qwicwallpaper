@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a reproducible issue in Qwic Wallpaper
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is happening?
+      placeholder: Clear and concise description of the issue.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide a minimal, reproducible sequence.
+      placeholder: |
+        1. Open app
+        2. Enable overlay
+        3. Press Space + Right on desktop
+        4. Observe ...
+    validations:
+      required: true
+
+  - type: input
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: input
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include Windows version, app version, and relevant settings.
+      placeholder: Windows 11 23H2, Qwic 3.0.1, overlay enabled, lock screen disabled
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste relevant lines from %APPDATA%/Qwic/Qwic.log if available.
+      render: text

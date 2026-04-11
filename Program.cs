@@ -13,6 +13,7 @@ namespace Qwic
         public static AppSettings Settings = new AppSettings();
         public static WallpaperManager WallpaperMgr;
         public static GlobalHook KeyboardHook;
+        private static readonly object LogSync = new object();
         
         public static System.Windows.Application WpfApp;
         public static OverlayWindow OverlayWnd;
@@ -30,7 +31,19 @@ namespace Qwic
 
             WallpaperMgr = new WallpaperManager();
             KeyboardHook = new GlobalHook();
-            KeyboardHook.Install();
+            try
+            {
+                KeyboardHook.Install();
+            }
+            catch (Exception ex)
+            {
+                LogError("KeyboardHook.Install", ex);
+                MessageBox.Show(
+                    "Qwic could not register global hotkeys. You can still use the tray app and settings window.",
+                    "Qwic",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
 
             TrayIcon = new NotifyIcon()
             {
@@ -85,14 +98,28 @@ namespace Qwic
 
         public static void ShowNotification()
         {
-            TrayIcon.ShowBalloonTip(3000, "Qwic is running", "Qwic is minimized to the system tray. Use Space + Arrows on Desktop to change wallpaper.", ToolTipIcon.Info);
+            if (TrayIcon != null)
+            {
+                TrayIcon.ShowBalloonTip(3000, "Qwic is running", "Qwic is minimized to the system tray. Use Space + Arrows on Desktop to change wallpaper.", ToolTipIcon.Info);
+            }
         }
 
         public static void ExitApp()
         {
-            KeyboardHook.Uninstall();
-            TrayIcon.Visible = false;
-            if (OverlayWnd != null) OverlayWnd.Close();
+            if (KeyboardHook != null)
+            {
+                KeyboardHook.Uninstall();
+            }
+            if (TrayIcon != null)
+            {
+                TrayIcon.Visible = false;
+                TrayIcon.Dispose();
+                TrayIcon = null;
+            }
+            if (OverlayWnd != null)
+            {
+                OverlayWnd.Close();
+            }
             WpfApp.Shutdown();
         }
 
@@ -120,7 +147,10 @@ namespace Qwic
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                LogError("LoadSettings", ex);
+            }
         }
 
         public static void SaveSettings()
@@ -135,7 +165,10 @@ namespace Qwic
                     Settings.DotsPosition ?? "Right"
                 });
             }
-            catch { }
+            catch (Exception ex)
+            {
+                LogError("SaveSettings", ex);
+            }
         }
 
         public static bool IsAutoStartEnabled()
@@ -144,7 +177,10 @@ namespace Qwic
                 using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", false)) {
                     return key.GetValue("QwicWallpaper") != null;
                 }
-            } catch { return false; }
+            } catch (Exception ex) {
+                LogError("IsAutoStartEnabled", ex);
+                return false;
+            }
         }
 
         public static void SetAutoStart(bool enable)
@@ -158,7 +194,29 @@ namespace Qwic
                         key.DeleteValue("QwicWallpaper", false);
                     }
                 }
-            } catch { }
+            } catch (Exception ex) {
+                LogError("SetAutoStart", ex);
+            }
+        }
+
+        internal static void LogError(string context, Exception ex)
+        {
+            try
+            {
+                string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Qwic");
+                Directory.CreateDirectory(logDir);
+                string logPath = Path.Combine(logDir, "Qwic.log");
+                string entry = string.Format("{0:O} [{1}] {2}{3}", DateTime.UtcNow, context, ex, Environment.NewLine);
+
+                lock (LogSync)
+                {
+                    File.AppendAllText(logPath, entry);
+                }
+            }
+            catch
+            {
+                // Logging must never crash the app.
+            }
         }
     }
 

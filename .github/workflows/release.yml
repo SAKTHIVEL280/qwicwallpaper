@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: ./build.bat
+
+      - name: Package release files
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}"
+          $releaseDir = "release"
+
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+          Copy-Item "dist/QwicWallpaper.exe" "$releaseDir/QwicWallpaper.exe" -Force
+          Copy-Item "README.md" "$releaseDir/README.md" -Force
+          Copy-Item "LICENSE" "$releaseDir/LICENSE" -Force
+
+          $zipName = "QwicWallpaper-$version-win-x64.zip"
+          if (Test-Path $zipName) { Remove-Item $zipName -Force }
+          Compress-Archive -Path "$releaseDir/*" -DestinationPath $zipName -Force
+
+          $shaFile = "QwicWallpaper-$version-win-x64.sha256"
+          $hash = (Get-FileHash $zipName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zipName" | Out-File -FilePath $shaFile -Encoding ascii -NoNewline
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            QwicWallpaper-${{ github.ref_name }}-win-x64.zip
+            QwicWallpaper-${{ github.ref_name }}-win-x64.sha256
+          generate_release_notes: true

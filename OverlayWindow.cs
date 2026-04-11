@@ -317,7 +317,9 @@ namespace Qwic {
                     From = 0.0, To = 1.0, Duration = TimeSpan.FromMilliseconds(150), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 });
 
-            } catch { } 
+            } catch (Exception ex) {
+                Program.LogError("OverlayPreview", ex);
+            } 
         }
 
         protected override void OnClosed(EventArgs e) {
