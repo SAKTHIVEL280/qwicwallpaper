@@ -40,7 +40,7 @@ jobs:
           "$hash  $zipName" | Out-File -FilePath $shaFile -Encoding ascii -NoNewline
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             QwicWallpaper-${{ github.ref_name }}-win-x64.zip
