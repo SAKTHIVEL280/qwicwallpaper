@@ -30,6 +30,29 @@ namespace Qwic
             LoadSettings();
 
             WallpaperMgr = new WallpaperManager();
+            // If launched with -testlock, attempt to force a lock-screen update using
+            // a known test image under the project folder. This is only for local
+            // verification and will not run in normal usage.
+            try
+            {
+                var cmdArgs = Environment.GetCommandLineArgs();
+                if (cmdArgs.Contains("-testlock"))
+                {
+                    string testImage = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "temp_test_image", "test.png");
+                    if (File.Exists(testImage))
+                    {
+                        WallpaperMgr.ForceSetLockScreen(testImage);
+                    }
+                    else
+                    {
+                        LogError("TestLock", new FileNotFoundException("Test image not found", testImage));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogError("TestLockInvoker", ex);
+            }
             KeyboardHook = new GlobalHook();
             try
             {
@@ -94,6 +117,30 @@ namespace Qwic
         private static void ShowSettings(object sender, EventArgs e)
         {
             PremiumUI.ShowWindow();
+        }
+
+        private static void TestLockScreen()
+        {
+            try
+            {
+                Settings.ChangeLockScreen = true;
+                SaveSettings();
+                
+                // Create a minimal test PNG
+                byte[] pngBytes = Convert.FromBase64String(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
+                string testImagePath = Path.Combine(Path.GetTempPath(), "qwic_test.png");
+                File.WriteAllBytes(testImagePath, pngBytes);
+                
+                LogError("TestLockScreen", new Exception("Starting lock-screen test with image: " + testImagePath));
+                WallpaperMgr.TestLockScreen(testImagePath);
+                System.Threading.Thread.Sleep(1000);
+                LogError("TestLockScreen", new Exception("Lock-screen test completed. Check if lock screen image changed."));
+            }
+            catch (Exception ex)
+            {
+                LogError("TestLockScreen", ex);
+            }
         }
 
         public static void ShowNotification()

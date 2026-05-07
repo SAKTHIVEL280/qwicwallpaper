@@ -107,11 +107,12 @@ namespace Qwic {
                 <RowDefinition Height=""Auto""/>
                 <RowDefinition Height=""Auto""/>
                 <RowDefinition Height=""Auto""/>
+                <RowDefinition Height=""Auto""/>
             </Grid.RowDefinitions>
             
             <StackPanel Grid.Row=""0"" Margin=""0,0,0,24"">
                 <TextBlock Text=""Configuration"" FontSize=""28"" FontWeight=""SemiBold"" Foreground=""#FFFFFF"" Margin=""0,0,0,4""/>
-                <TextBlock Text=""Select your wallpaper source and background behaviors."" FontSize=""14"" Foreground=""#A0A0A0"" FontFamily=""Segoe UI Variable Text, Segoe UI""/>
+                <TextBlock Text=""Configure once, then use Space + Left/Right Arrow on desktop to change wallpaper."" FontSize=""14"" Foreground=""#A0A0A0"" FontFamily=""Segoe UI Variable Text, Segoe UI"" TextWrapping=""Wrap""/>
             </StackPanel>
 
             <Border Grid.Row=""1"" Background=""#11FFFFFF"" CornerRadius=""8"" BorderThickness=""1"" BorderBrush=""#1AFFFFFF"" Padding=""16"">
@@ -127,7 +128,9 @@ namespace Qwic {
                         </Border>
                         <Button Name=""BtnBrowse"" Grid.Column=""1"" Margin=""12,0,0,0"" Content=""Browse..."" Style=""{StaticResource Win11Button}"" />
                     </Grid>
-                    <CheckBox Name=""ChkLockScreen"" Content=""Synchronize with Windows Lock Screen"" Style=""{StaticResource Win11ToggleSwitch}"" Margin=""0,24,0,0""/>
+                    <TextBlock Text=""Supported formats: JPG, JPEG, PNG, BMP. Images are loaded in alphabetical order."" FontSize=""12"" Foreground=""#9A9A9A"" Margin=""0,10,0,0"" TextWrapping=""Wrap""/>
+                    <CheckBox Name=""ChkLockScreen"" Content=""Synchronize with Windows Lock Screen"" Style=""{StaticResource Win11ToggleSwitch}"" Margin=""0,16,0,0""/>
+                    <TextBlock Text=""Lock screen updates can be blocked by company or managed Windows policies."" FontSize=""12"" Foreground=""#9A9A9A"" Margin=""0,6,0,0"" TextWrapping=""Wrap""/>
                 </StackPanel>
             </Border>
 
@@ -145,6 +148,7 @@ namespace Qwic {
                         <RadioButton Name=""RadLeft"" Grid.Column=""1"" Content=""Left"" Foreground=""#CCCCCC"" Margin=""0,0,16,0"" VerticalAlignment=""Center""/>
                         <RadioButton Name=""RadRight"" Grid.Column=""2"" Content=""Right"" Foreground=""#CCCCCC"" VerticalAlignment=""Center""/>
                     </Grid>
+                    <TextBlock Text=""Dots show only when desktop is focused. Hover to preview, click a dot to switch directly."" FontSize=""12"" Foreground=""#9A9A9A"" Margin=""0,10,0,0"" TextWrapping=""Wrap""/>
                 </StackPanel>
             </Border>
 
@@ -152,12 +156,21 @@ namespace Qwic {
                 <StackPanel VerticalAlignment=""Top"">
                     <TextBlock Text=""System Behaviors"" FontSize=""12"" FontWeight=""SemiBold"" Foreground=""#CCCCCC"" Margin=""0,0,0,8""/>
                     <CheckBox Name=""ChkAutoStart"" Content=""Launch Qwic seamlessly in background at PC startup"" Style=""{StaticResource Win11ToggleSwitch}""/>
+                    <TextBlock Text=""After saving, Qwic runs in the tray. Double-click the tray icon to reopen Settings."" FontSize=""12"" Foreground=""#9A9A9A"" Margin=""0,10,0,0"" TextWrapping=""Wrap""/>
                 </StackPanel>
             </Border>
 
-            <Grid Grid.Row=""4"" Margin=""0,24,0,0"">
+            <Border Grid.Row=""4"" Background=""#11FFFFFF"" CornerRadius=""8"" BorderThickness=""1"" BorderBrush=""#1AFFFFFF"" Padding=""16"" Margin=""0,16,0,0"">
+                <StackPanel VerticalAlignment=""Top"">
+                    <TextBlock Text=""Quick Controls"" FontSize=""12"" FontWeight=""SemiBold"" Foreground=""#CCCCCC"" Margin=""0,0,0,8""/>
+                    <TextBlock Text=""Desktop hotkeys: Press Space + Left Arrow for previous wallpaper, Space + Right Arrow for next wallpaper."" FontSize=""12"" Foreground=""#E6E6E6"" TextWrapping=""Wrap""/>
+                    <TextBlock Text=""Tip: Open desktop first, then use the hotkeys."" FontSize=""12"" Foreground=""#9A9A9A"" Margin=""0,8,0,0"" TextWrapping=""Wrap""/>
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Row=""5"" Margin=""0,24,0,0"">
                 <Button Name=""BtnExit"" Content=""Quit App"" HorizontalAlignment=""Left"" Style=""{StaticResource Win11Button}"" Foreground=""#CCCCCC""/>
-                <Button Name=""BtnSave"" Content=""Run in Background"" HorizontalAlignment=""Right"" Style=""{StaticResource Win11AccentButton}""/>
+                <Button Name=""BtnSave"" Content=""Save and Run in Background"" HorizontalAlignment=""Right"" Style=""{StaticResource Win11AccentButton}""/>
             </Grid>
         </Grid>
     </Grid>
